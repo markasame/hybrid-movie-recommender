@@ -1,0 +1,25 @@
+services:
+  api:
+    build: .
+    # data_prep.py and train.py are idempotent: they skip work whose outputs
+    # already exist in the mounted volumes, so restarts are fast.
+    command: sh -c "python data_prep.py && python train.py && uvicorn app:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - hf-cache:/root/.cache   # sentence-transformers model cache
+
+  ui:
+    build: .
+    command: streamlit run streamlit_app.py --server.port 8501 --server.address 0.0.0.0
+    environment:
+      - API_URL=http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+
+volumes:
+  hf-cache:
